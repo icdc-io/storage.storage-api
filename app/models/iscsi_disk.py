@@ -28,6 +28,7 @@ class IscsiDisks(AbstractModel):
     owner = db.Column(db.String(128))
     size_gb = db.Column(db.Integer)
     name = db.Column(db.String(128))
+    serial_id = db.Column(db.String(128))
     wwn = db.Column(db.String(128))
     target_id = db.Column(db.Integer, db.ForeignKey("iscsi_targets.id"))
 
@@ -116,6 +117,7 @@ class IscsiDiskSchema(Schema):
         ),
         required=True
     )
+    serial_id = fields.String(dump_only=True)
     wwn = fields.String(dump_only=True)
     target_id = fields.Int(load_only=True, required=True)
 

@@ -98,13 +98,29 @@ def verify_disk_exists(disk):
     return not is_failed(response)
 
 
-def verify_disk_wwn(disk, expected_wwn):
-    """Verify that a disk's WWN matches the value returned by its gateway."""
+def verify_disk_serial_id(disk, expected_serial_id):
+    """Verify the unit serial against the gateway's raw WWN field."""
     iscsi_service = disk.target.iscsi_service()
     response = iscsi_service.get_disk(disk.name)
     return (
         not is_failed(response)
-        and response.get("data", {}).get("wwn") == expected_wwn
+        and bool(expected_serial_id)
+        and response.get("data", {}).get("wwn") == expected_serial_id
+    )
+
+
+def verify_disk_wwn(disk, expected_wwn):
+    """Verify the NAA identifier calculated from the gateway's unit serial."""
+    from app.lib.iscsi_utils import Iscsi
+
+    iscsi_service = disk.target.iscsi_service()
+    response = iscsi_service.get_disk(disk.name)
+    if is_failed(response):
+        return False
+    serial_id = response.get("data", {}).get("wwn")
+    return (
+        bool(serial_id)
+        and Iscsi.wwn_from_serial(serial_id) == expected_wwn
     )
 
 

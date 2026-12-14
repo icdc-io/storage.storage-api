@@ -253,6 +253,7 @@ def create_disk(subject):
     if is_failed(response):
         abort(response["code"], response["data"])
 
+    validated_body["serial_id"] = response["data"].get("serial_id")
     validated_body["wwn"] = response["data"].get("wwn")
 
     disk = IscsiDisks(**validated_body)

@@ -6,6 +6,7 @@ class IscsiDiskTestSchema(Schema):
     owner = fields.String(required=True)
     size_gb = fields.Int(required=True)
     name = fields.String(required=True)
+    serial_id = fields.String(allow_none=True)
     wwn = fields.String(allow_none=True)
 
 
