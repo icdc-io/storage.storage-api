@@ -4,6 +4,7 @@ Manage iSCSI module
 
 import functools
 import json
+import re
 
 import rados
 import rbd
@@ -141,6 +142,17 @@ class Iscsi:
         else:
             return not_found("Target with such iqn not found.")
 
+    @staticmethod
+    def wwn_from_serial(serial_id):
+        """Calculate the NAA identifier once when storing a new disk."""
+        if not serial_id:
+            return None
+        # LIO uses NAA type 6, default company ID 0x001405, and the
+        # first 25 hex digits of the unit serial, padded to 100 bits.
+        serial = serial_id.split("\0", 1)[0]
+        digits = re.sub(r"[^0-9a-fA-F]", "", serial)
+        return "6001405" + digits[:25].lower().ljust(25, "0")
+
     def create_disk(self, body: dict) -> dict:
         """
         Create a new iSCSI disk (Ceph RBD image) and assign it to the target IQN.
@@ -154,7 +166,8 @@ class Iscsi:
 
         Returns:
             dict: API response from the storage backend or an error message.
-                - wwn (str): Disk WWN
+                - serial_id (str): Unit serial returned by rtslib.
+                - wwn (str): NAA identifier calculated from the unit serial.
         """
         image_name = self.get_image_name(body["name"])
         log.info(f"Creating RBD image with name '{image_name}'")
@@ -188,14 +201,14 @@ class Iscsi:
             self.delete_disk(body["name"])
             return disk_response
 
-        wwn = disk_response["data"].get("wwn")
-        if not wwn:
+        serial_id = disk_response["data"].get("wwn")
+        if not serial_id:
             self.delete_disk(body["name"])
             return internal_server_error(
                 f"Gateway returned no WWN for disk '{body['name']}'."
             )
 
-        response["data"] = {"wwn": wwn}
+        response["data"] = {"serial_id": serial_id, "wwn": self.wwn_from_serial(serial_id)}
         return response
 
     def _add_disk_to_target_iqn(self, image_name: str) -> dict:

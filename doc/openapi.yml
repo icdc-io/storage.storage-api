@@ -3181,11 +3181,16 @@ components:
         size_gb:
           type: integer
           example: 100
+        serial_id:
+          readOnly: true
+          type: string
+          description: Unit serial returned as wwn by the iSCSI gateway.
+          example: 4a0b038f-8f36-493d-bff8-385ad6616f05
         wwn:
           readOnly: true
           type: string
-          description: WWN assigned by the iSCSI gateway.
-          example: 4a0b038f-8f36-493d-bff8-385ad6616f05
+          description: Stored NAA designator, calculated at creation using the default LIO company ID.
+          example: "60014054a0b038f8f36493dbff8385ad"
         from_snapshot_id:
           writeOnly: true
           type: integer
